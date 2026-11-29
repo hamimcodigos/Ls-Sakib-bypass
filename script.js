@@ -1,4 +1,4 @@
-javascript:(async function(){
+(async function(){
   if(document.getElementById("__isbypass")){ return; }
   var CFG = {
     brand: "By HamimCodigos",
@@ -6,6 +6,7 @@ javascript:(async function(){
     audio: "https://files.catbox.moe/vctolv.mp3",
     telegram: "https://t.me/hamimcheats"
   };
+
   var audio = document.createElement("audio");
   audio.src = CFG.audio;
   audio.loop = true;
@@ -43,32 +44,26 @@ javascript:(async function(){
     if(n){ n.textContent = m; }
   };
   var sleep = function(ms){ return new Promise(function(r){ setTimeout(r, ms); }); };
+
   var base = (function(){
     var mm = location.pathname.match(/^\/tool\/([a-z0-9_\-]+)/i);
     return mm ? location.origin + "/tool/" + mm[1] : null;
   })();
   if(!base){
-    alert("Open a panel tool page first.");
-    card.remove();
+    tip("Open a panel tool page first");
     return;
   }
 
   var readText = async function(url){
     try {
       var r = await fetch(url, { credentials: "include", cache: "no-store", redirect: "follow" });
-      var ct = r.headers.get("content-type") || "";
-      var cd = r.headers.get("content-disposition") || "";
-      var text = "";
-      if(/text\/|json|javascript|xml/i.test(ct) || /\.(txt|json|csv)(["';]|$)/i.test(cd)){
-        text = await r.text();
-      } else {
-        try { await r.body.cancel(); } catch(e){}
-      }
-      return { url: r.url || url, type: ct, text: text, status: r.status };
+      var text = await r.text();
+      return { url: r.url || url, text: text, status: r.status, ok: r.ok };
     } catch(e){
-      return { url: url, type: "", text: "", status: 0, error: e };
+      return { url: url, text: "", status: 0, ok: false, error: e };
     }
   };
+
   var postForm = async function(url, data){
     try {
       var body = new URLSearchParams();
@@ -84,6 +79,7 @@ javascript:(async function(){
       return null;
     }
   };
+
   var tokenFrom = function(html){
     var m1 = html.match(/name="_token"\s+value="([^"]+)"/i);
     if(m1){ return m1[1]; }
@@ -91,19 +87,22 @@ javascript:(async function(){
     if(m2){ return m2[1]; }
     return "";
   };
+
   var liveToken = function(){
     var node = document.querySelector('input[name="_token"]');
     return node ? node.value : "";
   };
+
   var readStep = async function(url){
     try {
-      var r = await fetch(url, { credentials: "include", cache: "no-store", redirect: "manual" });
-      if(r.type === "opaqueredirect" || r.status === 0){ return ""; }
+      var r = await fetch(url, { credentials: "include", cache: "no-store", redirect: "follow" });
+      if(!r.ok){ return ""; }
       return await r.text();
     } catch(e){
       return "";
     }
   };
+
   var waitCountdowns = async function(label){
     var nodes = Array.prototype.slice.call(document.querySelectorAll("[data-countdown]"));
     var max = 0;
@@ -116,6 +115,7 @@ javascript:(async function(){
       await sleep(1000);
     }
   };
+
   var looksLikeKey = function(v){
     v = (v || "").replace(/\s+/g, " ").trim();
     if(v.length < 8 || v.length > 128){ return false; }
@@ -127,6 +127,7 @@ javascript:(async function(){
     if(/^(download|unlock|submit|verify|start|complete|continue|next|login|logout|key|token|password)$/i.test(v)){ return false; }
     return true;
   };
+
   var findKeys = function(root, text){
     var out = [];
     var add = function(v){
@@ -163,11 +164,13 @@ javascript:(async function(){
     uuid.forEach(add);
     return out;
   };
+
   var docText = function(root){
     if(!root){ return ""; }
     if(root.body){ return root.body.innerText || root.body.textContent || ""; }
     return root.textContent || "";
   };
+
   var keysFromJson = function(text){
     var out = [];
     try {
@@ -183,10 +186,12 @@ javascript:(async function(){
     } catch(e){}
     return out;
   };
+
   var keysFromHtml = function(html){
     var doc = new DOMParser().parseFromString(html, "text/html");
     return findKeys(doc, docText(doc));
   };
+
   var showKey = function(key){
     var wrap = document.getElementById("__keywrap");
     var node = document.getElementById("__key");
@@ -221,6 +226,7 @@ javascript:(async function(){
       setTimeout(function(){ btn.textContent = "Copy key"; }, 2000);
     };
   };
+
   var warningRe = /\u0986\u0997\u09c7\s*\u09b8\u09ac\u0997\u09c1\u09b2\u09cb\s*\u099f\u09be\u09b8\u09cd\u0995|\u09b8\u09ac\u0997\u09c1\u09b2\u09cb\s*\u099f\u09be\u09b8\u09cd\u0995\s*\u09b8\u09ae\u09cd\u09aa\u09a8\u09cd\u09a8|complete\s+all\s+tasks|all\s+tasks\s+first|tasks?\s+first|complete\s+the\s+tasks/i;
   var saysIncomplete = function(text){ return warningRe.test(text || ""); };
 
@@ -228,14 +234,22 @@ javascript:(async function(){
     for(var cur = 1; cur <= 6; cur++){
       tip("Step " + cur + "/6 - loading");
       var html = await readStep(base + "/step/" + cur);
-      if(!html){ continue; }
+      if(!html){
+        tip("Step " + cur + "/6 - empty response");
+        await sleep(800);
+        continue;
+      }
       var doc = new DOMParser().parseFromString(html, "text/html");
       var tok = tokenFrom(html);
       if(!tok){
         var tokNode = doc.querySelector('input[name="_token"]');
         tok = tokNode ? tokNode.value : "";
       }
-      if(!tok){ continue; }
+      if(!tok){
+        tip("Step " + cur + "/6 - no token");
+        await sleep(800);
+        continue;
+      }
       var cd = parseInt((html.match(/data-countdown=["'](\d+)["']/i) || [])[1] || "10", 10);
       for(var s = cd + 1; s > 0; s--){
         tip("Step " + cur + "/6 - wait " + s + "s");
@@ -282,7 +296,6 @@ javascript:(async function(){
   };
 
   var clickTask = async function(el, clickState){
-    if(el.closest && el.closest("[data-task]")){ return false; }
     var label = (el.textContent || "").replace(/\s+/g, " ").trim();
     var href = el.getAttribute("href") || "";
     if(/logout|sign\s*out|download|back|home|profile/i.test(label + " " + href)){ return false; }
@@ -330,20 +343,14 @@ javascript:(async function(){
       tip("Task " + (i + 1) + "/" + rows.length + " - starting");
       var ok = false;
       try {
-        var r = await fetch(u.href, { credentials: "include", redirect: "manual", cache: "no-store" });
-        ok = r.type === "opaqueredirect" || r.status === 0 || r.ok;
-        if(!ok){ try { await r.text(); } catch(e){} }
-      } catch(e){
-        try {
-          var r2 = await fetch(u.href, { credentials: "include", redirect: "follow", cache: "no-store" });
-          ok = r2.ok;
-        } catch(e2){}
-      }
+        var r = await fetch(u.href, { credentials: "include", redirect: "follow", cache: "no-store" });
+        ok = r.ok;
+        try { await r.text(); } catch(e){}
+      } catch(e){ ok = false; }
       if(!ok){
         taskSeen[u.href] = false;
         continue;
       }
-      row.setAttribute("data-rem", String(verify));
       if(verify > waitMax){ waitMax = verify; }
       acted = true;
       await sleep(900);
@@ -392,12 +399,12 @@ javascript:(async function(){
   var tryDownload = async function(){
     var res = await readText(base + "/download");
     if(res.error){ return { ok: false, reason: "neterr", res: res }; }
-    if(!res.text){ return { ok: false, reason: "file", res: res }; }
+    if(!res.text){ return { ok: false, reason: "empty", res: res }; }
     if(saysIncomplete(res.text)){ return { ok: false, reason: "warning", res: res }; }
     var keys = keysFromJson(res.text);
     if(!keys.length){ keys = keysFromHtml(res.text); }
     if(keys.length){ return { ok: true, keys: keys, res: res }; }
-    if(/\/download\/?$/i.test(res.url)){ return { ok: true, keys: [], res: res }; }
+    if(/\/download\/?$/i.test(res.url) && res.ok){ return { ok: true, keys: [], res: res }; }
     return { ok: false, reason: "nokey", res: res };
   };
 
@@ -412,12 +419,6 @@ javascript:(async function(){
         await sleep(700);
         location.href = base + "/download";
       }
-      return;
-    }
-    if(pre.reason === "file"){
-      tip("Download file ready - opening");
-      await sleep(700);
-      location.href = base + "/download";
       return;
     }
     await waitCountdowns("Unlock timer");
@@ -443,13 +444,8 @@ javascript:(async function(){
         return;
       }
       if(check.reason === "warning"){
-        tip("Server says tasks incomplete - waiting (pass " + attempt + ")");
+        tip("Tasks still incomplete - pass " + attempt);
         await sleep(10000);
-      } else if(check.reason === "file"){
-        tip("Download file ready - opening");
-        await sleep(700);
-        location.href = base + "/download";
-        return;
       } else if(check.reason === "neterr"){
         tip("Network hiccup - retrying");
         await sleep(5000);
